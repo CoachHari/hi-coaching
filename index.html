@@ -10845,12 +10845,13 @@ function showRateAll(){const m=rateByEx(),rows=Object.keys(m).map(id=>({id,e:EXM
   d.querySelector('[data-rcsv]').addEventListener('click',rateCsv);
   d.querySelector('[data-rreload]').addEventListener('click',async()=>{await rateLoad();showRateAll();});}
 async function rateLoad(){const sb=window.HI_SB;if(!sb||!window.HI_isTrainer)return;let t=null;try{t=await window.HI_isTrainer();}catch(_){t=false;}if(t!==true)return;
-  try{const {data,error}=await sb.from('bewertungen').select('id,uebung,data,created_at').order('created_at',{ascending:false}).limit(5000);if(error)return;rateData=data||[];rateResState();}catch(_){}}
+  const fail=msg=>{const all=document.getElementById('rate-all');if(all){all.hidden=false;all.textContent='Bewertungen: Laden fehlgeschlagen';all.title=msg||'';all.dataset.err=msg||'unbekannt';}};
+  try{const {data,error}=await sb.from('bewertungen').select('id,uebung,data,created_at').order('created_at',{ascending:false}).limit(5000);if(error){fail((error.code?error.code+': ':'')+(error.message||''));return;}rateData=data||[];const all=document.getElementById('rate-all');if(all)delete all.dataset.err;rateResState();}catch(e){fail(e&&e.message);}}
 window.__rateLoad=rateLoad;
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rate]');if(b){openRate(b.dataset.rate);return;}
   const r=ev.target.closest('[data-rres]');if(r){showRateEx(r.dataset.rres);return;}
-  if(ev.target.closest('#rate-all'))showRateAll();});
-rateBtnState();if(TESTMODE){rateFlush();window.addEventListener('online',rateFlush);}
+  const ra=ev.target.closest('#rate-all');if(ra){if(ra.dataset.err){toast(/bewertungen/i.test(ra.dataset.err)&&/(42P01|PGRST205|does not exist|schema cache)/i.test(ra.dataset.err)?'Die Tabelle „bewertungen“ fehlt in Supabase: bewertungen.sql einmal im SQL Editor ausführen.':'Bewertungen konnten nicht geladen werden ('+ra.dataset.err+').');rateLoad();return;}showRateAll();}});
+rateBtnState();if(TESTMODE){rateFlush();window.addEventListener('online',rateFlush);setInterval(rateFlush,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)rateFlush();});}
 /* ---------- Testmodus: Wasserzeichen, Kopier- und Druckschutz ---------- */
 function wmUpdate(){if(!TESTMODE)return;const n=(rLoad(RKEY,{}).name||'').trim(),t='© H.I. – Coaching · '+(n||'Testversion')+' · '+new Date().toLocaleDateString('de-AT');
   const x=t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
